@@ -4,6 +4,7 @@ import cors from '@fastify/cors';
 import multipart from '@fastify/multipart';
 import fastifyStatic from '@fastify/static';
 import fs from 'node:fs';
+import path from 'node:path';
 import {
   env,
   isSupabaseConfigured,
@@ -138,9 +139,10 @@ await app.register(contentRoutes);
 await app.register(notificationsRoutes);
 await app.register(adminRoutes);
 
-// Serve unified root dist/client in production when built
+// Serve unified root dist/client whenever built (API routes & /ws take precedence)
 const distClientPath = resolveRootDistClientPath();
-if (env.NODE_ENV === 'production' && fs.existsSync(distClientPath)) {
+const hasClientBundle = fs.existsSync(path.join(distClientPath, 'index.html'));
+if (hasClientBundle) {
   await app.register(fastifyStatic, {
     root: distClientPath,
     prefix: '/'
@@ -152,6 +154,10 @@ if (env.NODE_ENV === 'production' && fs.existsSync(distClientPath)) {
     }
     return reply.sendFile('index.html');
   });
+} else {
+  console.warn(
+    `[HireMeToday] Frontend bundle not found at ${distClientPath}. Run "npm run build" at the project root to generate dist/client.`
+  );
 }
 
 async function bootstrap() {
@@ -171,6 +177,9 @@ async function bootstrap() {
 
   await app.listen({ port: env.PORT, host: env.HOST });
   console.log(`[HireMeToday] Backend HTTP + WebSocket (/ws) running on http://${env.HOST}:${env.PORT}`);
+  if (hasClientBundle) {
+    console.log(`[HireMeToday] Serving frontend static bundle from ${distClientPath}`);
+  }
 }
 
 async function shutdown(signal) {

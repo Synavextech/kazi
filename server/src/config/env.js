@@ -85,9 +85,13 @@ export function isSmtpConfigured() {
 
 export function resolveRootDistClientPath() {
   const candidates = [
+    path.resolve(__dirname, '../client'),
     path.resolve(process.cwd(), 'dist/client'),
-    path.resolve(__dirname, '../../../dist/client'),
-    path.resolve(__dirname, '../client')
+    path.resolve(__dirname, '../../../dist/client')
   ];
-  return candidates.find((p) => fs.existsSync(p)) || candidates[0];
+  return (
+    candidates.find((p) => fs.existsSync(path.join(p, 'index.html'))) ||
+    candidates.find((p) => fs.existsSync(p)) ||
+    candidates[1]
+  );
 }

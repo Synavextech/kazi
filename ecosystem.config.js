@@ -25,6 +25,12 @@ module.exports = {
       kill_timeout: 5000,
       listen_timeout: 8000,
       env: {
+        NODE_ENV: 'production',
+        HOST: '0.0.0.0',
+        PORT: 5000,
+        WS_INTERNAL_PORT: 5001
+      },
+      env_development: {
         NODE_ENV: 'development',
         HOST: '0.0.0.0',
         PORT: 5000,
