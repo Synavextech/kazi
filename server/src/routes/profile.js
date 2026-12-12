@@ -4,7 +4,7 @@ import {
   uploadDocumentToStorage,
   createSignedStorageUrl
 } from '../config/supabase.js';
-import { requireAuth, requireRole, updateSessionData } from '../middleware/auth.js';
+import { requireAuth, requireRole, syncUserSessions } from '../middleware/auth.js';
 import { publishRealtimeEvent } from '../realtime/uwsServer.js';
 
 const updateProfileSchema = z.object({
@@ -71,8 +71,8 @@ export async function profileRoutes(fastify) {
       return reply.code(400).send({ error: error.message });
     }
 
-    if (data.full_name && request.user.sessionId) {
-      await updateSessionData(request.user.sessionId, { full_name: data.full_name });
+    if (data.full_name) {
+      await syncUserSessions(request.user.id, { full_name: data.full_name });
     }
 
     return reply.send({ profile: data });
@@ -306,9 +306,7 @@ export async function profileRoutes(fastify) {
       return reply.code(500).send({ error: error.message });
     }
 
-    if (request.user.sessionId) {
-      await updateSessionData(request.user.sessionId, { kyc_status: 'pending' });
-    }
+    await syncUserSessions(request.user.id, { kyc_status: 'pending' });
 
     await publishRealtimeEvent('admin:events', 'kyc:submitted', {
       user_id: request.user.id,

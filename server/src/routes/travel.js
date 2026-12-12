@@ -103,7 +103,10 @@ export async function travelRoutes(fastify) {
       .select('*')
       .in('country_code', candidateCodes);
 
-    let rule = Array.isArray(matchedRules) && matchedRules.length > 0 ? matchedRules[0] : null;
+    let rule = null;
+    if (Array.isArray(matchedRules) && matchedRules.length > 0) {
+      rule = matchedRules.find((r) => String(r.country_code).toUpperCase() === rawCode) || matchedRules[0];
+    }
     if (!rule && input.destination_country_name) {
       const { data: byName } = await supabase
         .from('travel_destinations_rules')
@@ -193,10 +196,11 @@ export async function travelRoutes(fastify) {
 
   fastify.get('/api/travel/services/mine', { preHandler: [requireAuth] }, async (request, reply) => {
     const supabase = getSupabaseAdmin();
+    const safeEmail = String(request.user.email || '').toLowerCase().replace(/"/g, '\\"');
     const { data, error } = await supabase
       .from('travel_services')
       .select('*')
-      .or(`user_id.eq.${request.user.id},email.eq.${request.user.email}`)
+      .or(`user_id.eq.${request.user.id},email.eq."${safeEmail}"`)
       .order('created_at', { ascending: false });
 
     if (error) return reply.code(500).send({ error: error.message });

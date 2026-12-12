@@ -45,6 +45,9 @@ export default function App() {
     const unsubs = [
       wsClient.on('ws:status', ({ connected }) => {
         useDashboardStore.getState().setWsConnected(connected);
+        if (connected) {
+          useChatStore.getState().rejoinActiveThreadOnReconnect();
+        }
       }),
       wsClient.on('job:created', (p) => useDashboardStore.getState().handleJobCreated(p)),
       wsClient.on('job:updated', (p) => useDashboardStore.getState().handleJobUpdated(p)),
@@ -74,7 +77,9 @@ export default function App() {
       wsClient.on('chat:joined', (p) => useChatStore.getState().handleJoined(p)),
       wsClient.on('chat:message', (p) => useChatStore.getState().handleIncomingMessage(p)),
       wsClient.on('chat:typing', (p) => useChatStore.getState().handleTyping(p)),
-      wsClient.on('chat:completed', (p) => useChatStore.getState().handleThreadCompleted(p))
+      wsClient.on('chat:completed', (p) => useChatStore.getState().handleThreadCompleted(p)),
+      wsClient.on('chat:error', (p) => useChatStore.getState().handleChatError(p)),
+      wsClient.on('error', (p) => useChatStore.getState().handleChatError(p))
     ];
 
     return () => {

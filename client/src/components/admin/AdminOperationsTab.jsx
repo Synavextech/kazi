@@ -8,14 +8,16 @@ import { EmptyState } from '../common/EmptyState';
 function buildRuleFormState(countryCode, travelRules = []) {
   const country = findCountryByCode(countryCode) || ALL_COUNTRIES.find((c) => c.code === 'USA');
   const canonicalCode = country?.code || String(countryCode || 'USA').toUpperCase();
-  const existing = (travelRules || []).find((r) => {
-    const c = String(r.country_code || '').toUpperCase();
-    return c === canonicalCode || (canonicalCode === 'ARE' && c === 'UAE');
-  });
+  const existing =
+    (travelRules || []).find((r) => String(r.country_code || '').toUpperCase() === canonicalCode) ||
+    (travelRules || []).find((r) => {
+      const c = String(r.country_code || '').toUpperCase();
+      return (canonicalCode === 'ARE' && c === 'UAE') || (canonicalCode === 'GBR' && c === 'UK');
+    });
 
   if (existing) {
     return {
-      country_code: existing.country_code,
+      country_code: canonicalCode,
       country_name: existing.country_name,
       min_passport_validity_months: existing.min_passport_validity_months ?? 6,
       blank_passport_pages_needed: existing.blank_passport_pages_needed ?? 2,
@@ -306,9 +308,18 @@ export function AdminOperationsTab({
   }
 
   if (mode === 'travel') {
-    const configuredCodes = new Set(
-      travelRules.map((r) => (String(r.country_code).toUpperCase() === 'UAE' ? 'ARE' : String(r.country_code).toUpperCase()))
-    );
+    const dedupedTravelRules = (() => {
+      const byCanonical = new Map();
+      for (const r of travelRules) {
+        const raw = String(r.country_code || '').toUpperCase();
+        const canonical = raw === 'UAE' ? 'ARE' : raw === 'UK' ? 'GBR' : raw;
+        if (!byCanonical.has(canonical) || raw === canonical) {
+          byCanonical.set(canonical, { ...r, canonicalCode: canonical });
+        }
+      }
+      return Array.from(byCanonical.values());
+    })();
+    const configuredCodes = new Set(dedupedTravelRules.map((r) => r.canonicalCode));
 
     return (
       <div className="space-y-6">
@@ -318,7 +329,7 @@ export function AdminOperationsTab({
             <div>
               <h2 className="flex items-center gap-2 text-base font-bold text-primary">
                 <ShieldCheck className="h-4 w-4 text-teal" />
-                Real-Time Passport &amp; Visa Compliance Rules ({travelRules.length} Countries Configured)
+                Real-Time Passport &amp; Visa Compliance Rules ({dedupedTravelRules.length} Countries Configured)
               </h2>
               <p className="text-xs text-muted">
                 Update any country&apos;s passport validity, blank pages, medical, or attestation rules manually — changes take effect immediately for automatic passport verification.
@@ -338,13 +349,13 @@ export function AdminOperationsTab({
             </select>
           </div>
 
-          {travelRules.length > 0 && (
+          {dedupedTravelRules.length > 0 && (
             <div className="flex flex-wrap gap-1.5">
-              {travelRules.map((r) => {
-                const canonicalCode = r.country_code === 'UAE' ? 'ARE' : r.country_code;
+              {dedupedTravelRules.map((r) => {
+                const canonicalCode = r.canonicalCode;
                 return (
                   <button
-                    key={r.country_code}
+                    key={canonicalCode}
                     type="button"
                     onClick={() => setRuleCountryCode(canonicalCode)}
                     className={`rounded-lg px-2.5 py-1 text-[11px] font-semibold transition ${
@@ -521,7 +532,7 @@ export function AdminOperationsTab({
                   <div>
                     <div className="flex flex-wrap items-center gap-2">
                       <h3 className="text-sm font-bold text-primary">
-                        {svc.applicant_name} — {svc.service_type.replace(/_/g, ' ')}
+                        {svc.applicant_name} — {svc.service_type.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase())}
                       </h3>
                       <StatusBadge status={svc.service_status} />
                       <StatusBadge status={svc.payment_status} />
@@ -676,6 +687,7 @@ export function AdminOperationsTab({
           </div>
           <textarea
             required
+            minLength={10}
             rows={2}
             value={testimonialForm.quote}
             onChange={(e) => setTestimonialForm({ ...testimonialForm, quote: e.target.value })}
@@ -724,6 +736,7 @@ export function AdminOperationsTab({
           <input
             type="text"
             required
+            minLength={5}
             value={faqForm.question}
             onChange={(e) => setFaqForm({ ...faqForm, question: e.target.value })}
             placeholder="Frequently Asked Question *"
@@ -742,6 +755,7 @@ export function AdminOperationsTab({
         <div className="md:col-span-10">
           <textarea
             required
+            minLength={10}
             rows={2}
             value={faqForm.answer}
             onChange={(e) => setFaqForm({ ...faqForm, answer: e.target.value })}

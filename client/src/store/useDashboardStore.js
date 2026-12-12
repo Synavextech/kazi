@@ -9,28 +9,22 @@ export const useDashboardStore = create((set, get) => ({
   matchedJobs: [],
   recentHirings: [],
   myInterviews: [],
-  myApplications: [],
-  selectedJob: null,
   filters: {
     search: '',
-    category_id: '',
-    country: ''
+    category_id: ''
   },
   loading: false,
   error: null,
 
   setWsConnected: (wsConnected) => set({ wsConnected }),
-  setSelectedJob: (selectedJob) => set({ selectedJob }),
   setFilters: (patch) => set((state) => ({ filters: { ...state.filters, ...patch } })),
-
-  loadCategories: async () => {
-    try {
-      const data = await api.get('/api/jobs/categories');
-      set({ categories: data.categories || [] });
-    } catch {
-      // Keep empty state cleanly
-    }
-  },
+  reset: () =>
+    set({
+      matchedJobs: [],
+      myInterviews: [],
+      filters: { search: '', category_id: '' },
+      error: null
+    }),
 
   loadDashboardData: async () => {
     set({ loading: true, error: null });

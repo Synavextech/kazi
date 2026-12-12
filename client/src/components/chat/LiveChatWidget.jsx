@@ -72,7 +72,7 @@ export function LiveChatWidget() {
   return (
     <div className="fixed bottom-4 right-4 z-50">
       {isOpen && (
-        <div className="mb-3 flex h-[470px] w-[340px] sm:w-[375px] flex-col overflow-hidden rounded-2xl border border-subtle bg-main shadow-2xl">
+        <div className="mb-3 flex h-[470px] max-h-[calc(100vh-7rem)] w-[calc(100vw-2rem)] sm:w-[375px] flex-col overflow-hidden rounded-2xl border border-subtle bg-main shadow-2xl">
           {/* Header */}
           <div className="flex items-center justify-between bg-teal px-4 py-3 text-white dark:text-[#121212]">
             <div>
@@ -111,6 +111,7 @@ export function LiveChatWidget() {
                       <input
                         type="text"
                         required
+                        minLength={2}
                         value={visitorName}
                         onChange={(e) => setVisitorName(e.target.value)}
                         placeholder="Full name"
@@ -210,6 +211,12 @@ export function LiveChatWidget() {
                 {typingState?.isTyping && typingState.senderRole === 'admin' && (
                   <div className="text-[11px] italic text-muted">
                     {typingState.senderName || 'Support Admin'} is typing...
+                  </div>
+                )}
+
+                {error && (
+                  <div className="rounded-lg border border-coral/40 bg-coral-soft px-3 py-2 text-[11px] text-coral">
+                    {error}
                   </div>
                 )}
 

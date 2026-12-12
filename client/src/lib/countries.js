@@ -233,7 +233,7 @@ export function findCountryByName(name = '') {
   if (clean === 'uk' || clean === 'great britain') {
     return ALL_COUNTRIES.find((c) => c.code === 'GBR') || null;
   }
-  if (clean === 'uae' || clean.startsWith('united arab emirates')) {
+  if (clean === 'uae' || clean === 'uae / gcc' || clean.startsWith('united arab emirates')) {
     return ALL_COUNTRIES.find((c) => c.code === 'ARE') || null;
   }
   return (
@@ -241,6 +241,27 @@ export function findCountryByName(name = '') {
     ALL_COUNTRIES.find((c) => c.name.toLowerCase().includes(clean)) ||
     null
   );
+}
+
+export function normalizeCountryName(value = '', fallback = 'United States') {
+  if (!value || !String(value).trim()) return fallback;
+  const byName = findCountryByName(value);
+  if (byName) return byName.name;
+  const byCode = findCountryByCode(value);
+  if (byCode) return byCode.name;
+  return String(value).trim();
+}
+
+export function normalizePreferredCountry(value = '') {
+  const clean = String(value || '').trim().toLowerCase();
+  if (!clean || clean === 'global' || clean === 'global / any' || clean === 'global / any country') {
+    return PREFERRED_COUNTRY_ANY;
+  }
+  return normalizeCountryName(value, PREFERRED_COUNTRY_ANY);
+}
+
+export function isDialCodeOnly(phone = '') {
+  return /^\+\d{1,4}$/.test(String(phone || '').trim());
 }
 
 /**

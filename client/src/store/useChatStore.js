@@ -150,5 +150,17 @@ export const useChatStore = create((set, get) => ({
         : state.messages,
       completedNotice: thread.completion_note || 'This conversation has been marked complete by our support team.'
     }));
+  },
+
+  handleChatError: (payload) => {
+    const msg = payload?.message || 'Unable to send message right now. Please try again.';
+    set({ error: msg });
+  },
+
+  rejoinActiveThreadOnReconnect: () => {
+    const thread = get().activeThread;
+    if (thread?.id && thread.status !== 'completed') {
+      wsClient.send('chat:join', { threadId: thread.id });
+    }
   }
 }));

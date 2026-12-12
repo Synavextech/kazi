@@ -26,10 +26,11 @@ const STATUS_STYLES = {
   unpaid: 'bg-surface text-muted border-subtle'
 };
 
-export function StatusBadge({ status, label }) {
+export function StatusBadge({ status, label, prefix }) {
   const key = String(status || 'unknown').toLowerCase();
   const style = STATUS_STYLES[key] || 'bg-surface text-muted border-subtle';
-  const text = label || key.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
+  const formatted = label || key.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
+  const text = prefix ? `${prefix}: ${formatted}` : formatted;
 
   return (
     <span className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-medium whitespace-nowrap ${style}`}>

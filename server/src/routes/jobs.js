@@ -58,9 +58,12 @@ function scoreJobForProfile(job, profile) {
   // 3. Target region / country alignment (20 pts)
   if (regionMatchesCountry(profile.target_region, job.target_country, job.location)) {
     score += 20;
+    const isGlobalAny =
+      !profile.target_region ||
+      ['global / any', 'global / any country', 'global'].includes(normalize(profile.target_region));
     reasons.push(
-      profile.target_region && profile.target_region !== 'Global / Any'
-        ? `In your preferred region (${profile.target_region})`
+      !isGlobalAny
+        ? `In your preferred country (${profile.target_region})`
         : 'Matches global availability'
     );
   }

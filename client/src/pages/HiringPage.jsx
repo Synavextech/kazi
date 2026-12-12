@@ -207,6 +207,7 @@ export function HiringPage() {
               </label>
               <textarea
                 required
+                minLength={15}
                 rows={4}
                 value={form.project_description}
                 onChange={(e) => setForm({ ...form, project_description: e.target.value })}

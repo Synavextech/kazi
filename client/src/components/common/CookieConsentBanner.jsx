@@ -40,6 +40,7 @@ export function CookieConsentBanner() {
     } finally {
       setSaving(false);
       setVisible(false);
+      window.dispatchEvent(new CustomEvent('hiremetoday:cookie-acknowledged'));
     }
   }
 

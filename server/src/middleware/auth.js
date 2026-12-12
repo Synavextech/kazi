@@ -137,7 +137,7 @@ export function setSessionCookie(reply, sid) {
   reply.setCookie(SESSION_COOKIE_NAME, signSessionId(sid), {
     httpOnly: true,
     sameSite: 'lax',
-    secure: env.NODE_ENV === 'production',
+    secure: env.COOKIE_SECURE,
     path: '/',
     maxAge: SESSION_TTL_SECONDS
   });
@@ -147,7 +147,7 @@ export function clearSessionCookie(reply) {
   reply.clearCookie(SESSION_COOKIE_NAME, {
     httpOnly: true,
     sameSite: 'lax',
-    secure: env.NODE_ENV === 'production',
+    secure: env.COOKIE_SECURE,
     path: '/'
   });
 }

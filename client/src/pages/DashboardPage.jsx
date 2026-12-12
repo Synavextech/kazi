@@ -47,6 +47,7 @@ export function DashboardPage() {
   const {
     profileCompleteness,
     pendingDrafts,
+    loading: notificationsLoading,
     fetchNotifications,
     saveDraft,
     discardDraft
@@ -74,7 +75,7 @@ export function DashboardPage() {
   // Auto-open job application modal if navigated via email/notification link (?job=<id>)
   useEffect(() => {
     const requestedJobId = searchParams.get('job');
-    if (!requestedJobId || loading || applyModalJob) return;
+    if (!requestedJobId || loading || notificationsLoading || applyModalJob) return;
     const found =
       matchedJobs.find((j) => j.id === requestedJobId) ||
       activeJobs.find((j) => j.id === requestedJobId);
@@ -84,7 +85,7 @@ export function DashboardPage() {
       nextParams.delete('job');
       setSearchParams(nextParams, { replace: true });
     }
-  }, [searchParams, loading, matchedJobs, activeJobs, applyModalJob, setSearchParams]);
+  }, [searchParams, loading, notificationsLoading, matchedJobs, activeJobs, pendingDrafts, applyModalJob, setSearchParams]);
 
   // Background auto-save of in-progress job application draft to Redis
   useEffect(() => {
@@ -745,6 +746,7 @@ export function DashboardPage() {
             </label>
             <textarea
               required
+              minLength={10}
               rows={4}
               value={applyForm.qualifications_summary}
               onChange={(e) => setApplyForm({ ...applyForm, qualifications_summary: e.target.value })}

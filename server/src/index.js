@@ -161,6 +161,9 @@ async function bootstrap() {
   ) {
     console.warn('[HireMeToday] WARNING: COOKIE_SECRET is using the fallback value. Set a strong COOKIE_SECRET in .env before public deployment.');
   }
+  if (env.NODE_ENV === 'production' && !env.COOKIE_SECURE) {
+    console.warn('[HireMeToday] WARNING: Running in production with COOKIE_SECURE=false (non-HTTPS CLIENT_URL). Enable HTTPS and set CLIENT_URL=https://... for secure cookies.');
+  }
 
   await startUwsServer();
   attachUpgradeBridge(app.server);

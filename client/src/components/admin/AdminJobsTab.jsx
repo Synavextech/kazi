@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Briefcase, Edit3, Plus, Trash2 } from 'lucide-react';
 import { api } from '../../lib/api';
-import { ALL_COUNTRIES } from '../../lib/countries';
+import { ALL_COUNTRIES, normalizeCountryName } from '../../lib/countries';
 import { StatusBadge } from '../common/StatusBadge';
 import { EmptyState } from '../common/EmptyState';
 import { Modal } from '../common/Modal';
@@ -35,11 +35,16 @@ export function AdminJobsTab({ jobs, categories, onRefresh, onNotify }) {
 
   function openEdit(job) {
     setEditingId(job.id);
+    const rawTargetCountry = String(job.target_country || '').trim();
+    const normalizedTargetCountry =
+      rawTargetCountry.toLowerCase() === 'global'
+        ? 'Global'
+        : normalizeCountryName(rawTargetCountry, 'United States');
     setForm({
       title: job.title || '',
       category_id: job.category_id || '',
       role_name: job.role_name || '',
-      target_country: job.target_country || '',
+      target_country: normalizedTargetCountry,
       location: job.location || '',
       employment_type: job.employment_type || 'Full-Time',
       salary_range: job.salary_range || '',
@@ -169,6 +174,7 @@ export function AdminJobsTab({ jobs, categories, onRefresh, onNotify }) {
               <input
                 type="text"
                 required
+                minLength={3}
                 value={form.title}
                 onChange={(e) => setForm({ ...form, title: e.target.value })}
                 placeholder="e.g. Heavy Commercial Trailer Driver (Class CE)"
@@ -211,6 +217,12 @@ export function AdminJobsTab({ jobs, categories, onRefresh, onNotify }) {
                 onChange={(e) => setForm({ ...form, target_country: e.target.value })}
                 className="input-field text-xs"
               >
+                <option value="Global">Global (Remote / Any Country)</option>
+                {form.target_country &&
+                  form.target_country !== 'Global' &&
+                  !ALL_COUNTRIES.some((c) => c.name === form.target_country) && (
+                    <option value={form.target_country}>{form.target_country}</option>
+                  )}
                 {ALL_COUNTRIES.map((c) => (
                   <option key={c.code} value={c.name}>{c.name}</option>
                 ))}
@@ -283,6 +295,7 @@ export function AdminJobsTab({ jobs, categories, onRefresh, onNotify }) {
             <label className="mb-1 block text-xs font-medium text-primary">Job Description *</label>
             <textarea
               required
+              minLength={15}
               rows={3}
               value={form.description}
               onChange={(e) => setForm({ ...form, description: e.target.value })}

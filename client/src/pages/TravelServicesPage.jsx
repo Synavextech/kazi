@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import {
   AlertTriangle,
@@ -16,7 +16,7 @@ import {
 } from 'lucide-react';
 import { api } from '../lib/api';
 import { wsClient } from '../lib/wsClient';
-import { ALL_COUNTRIES, buildCountryComplianceRule } from '../lib/countries';
+import { ALL_COUNTRIES, buildCountryComplianceRule, normalizeCountryName } from '../lib/countries';
 import { useAuthStore } from '../store/useAuthStore';
 import { StatusBadge } from '../components/common/StatusBadge';
 import { EmptyState } from '../components/common/EmptyState';
@@ -98,6 +98,7 @@ export function TravelServicesPage() {
   });
   const [verifyLoading, setVerifyLoading] = useState(false);
   const [verifyResult, setVerifyResult] = useState(null);
+  const issuingCountryTouchedRef = useRef(false);
 
   // Acquire Visa form state
   const [visaForm, setVisaForm] = useState({
@@ -178,14 +179,29 @@ export function TravelServicesPage() {
     if (user.passport_validity) {
       setVerifyForm((prev) => ({ ...prev, expiry_date: prev.expiry_date || user.passport_validity }));
     }
-    if (user.country) {
-      setVerifyForm((prev) => ({ ...prev, issuing_country: prev.issuing_country || user.country }));
+    if (user.country && !issuingCountryTouchedRef.current) {
+      setVerifyForm((prev) => ({
+        ...prev,
+        issuing_country: normalizeCountryName(user.country, prev.issuing_country)
+      }));
     }
   }, [user]);
 
+  const dedupedRules = useMemo(() => {
+    const byCanonical = new Map();
+    for (const rule of rules) {
+      const raw = String(rule.country_code || '').toUpperCase();
+      const canonical = raw === 'UAE' ? 'ARE' : raw === 'UK' ? 'GBR' : raw;
+      if (!byCanonical.has(canonical) || raw === canonical) {
+        byCanonical.set(canonical, { ...rule, canonicalCode: canonical });
+      }
+    }
+    return Array.from(byCanonical.values());
+  }, [rules]);
+
   const activeRule = useMemo(
-    () => buildCountryComplianceRule(selectedCountryCode, rules),
-    [rules, selectedCountryCode]
+    () => buildCountryComplianceRule(selectedCountryCode, dedupedRules),
+    [dedupedRules, selectedCountryCode]
   );
 
   // Sync recommended visa type and travel docs when destination changes
@@ -403,16 +419,16 @@ export function TravelServicesPage() {
             </select>
           </div>
 
-          {rules.length > 0 && (
+          {dedupedRules.length > 0 && (
             <div className="flex flex-wrap items-center gap-1.5 border-t border-subtle pt-2.5">
               <span className="text-[10px] font-semibold uppercase tracking-wider text-muted mr-1">
                 Verified Corridors:
               </span>
-              {rules.map((rule) => {
-                const canonicalCode = rule.country_code === 'UAE' ? 'ARE' : rule.country_code;
+              {dedupedRules.map((rule) => {
+                const canonicalCode = rule.canonicalCode;
                 return (
                   <button
-                    key={rule.country_code}
+                    key={canonicalCode}
                     type="button"
                     onClick={() => {
                       setSelectedCountryCode(canonicalCode);
@@ -476,7 +492,10 @@ export function TravelServicesPage() {
                 <select
                   required
                   value={verifyForm.issuing_country}
-                  onChange={(e) => setVerifyForm({ ...verifyForm, issuing_country: e.target.value })}
+                  onChange={(e) => {
+                    issuingCountryTouchedRef.current = true;
+                    setVerifyForm({ ...verifyForm, issuing_country: e.target.value });
+                  }}
                   className="input-field"
                 >
                   {ALL_COUNTRIES.map((c) => (
@@ -945,7 +964,7 @@ export function TravelServicesPage() {
                 rows={3}
                 value={docForm.notes}
                 onChange={(e) => setDocForm({ ...docForm, notes: e.target.value })}
-                placeholder="Mention which certificates require MFA/Embassy attestation or clinic city preference..."
+                placeholder="Mention which certificates require Apostille / Foreign Affairs & Embassy attestation or clinic city preference..."
                 className="input-field text-xs resize-y"
               />
             </div>

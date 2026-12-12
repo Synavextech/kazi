@@ -37,7 +37,7 @@ function resolvePostAuthDestination(role, requestedFrom) {
   const fallback = getDefaultRouteForRole(role);
   if (!requestedFrom || typeof requestedFrom !== 'string') return fallback;
   if (requestedFrom.startsWith('/admin') && role !== 'admin') return fallback;
-  if (requestedFrom.startsWith('/dashboard') && role === 'employer') return '/hiring';
+  if (requestedFrom.startsWith('/dashboard') && role !== 'applicant') return fallback;
   return requestedFrom;
 }
 
@@ -53,7 +53,7 @@ export function AuthPage() {
 
   const navigate = useNavigate();
   const location = useLocation();
-  const { authenticated, user, login, register, loading, error } = useAuthStore();
+  const { authenticated, user, login, register, loading, error, clearError } = useAuthStore();
 
   // Login state
   const [loginEmail, setLoginEmail] = useState('');
@@ -107,6 +107,7 @@ export function AuthPage() {
     setView(next);
     setLocalError('');
     setLocalSuccess('');
+    clearError();
     const nextParams = new URLSearchParams();
     nextParams.set('mode', next);
     if (next === 'reset' && resetToken) {
@@ -576,6 +577,7 @@ export function AuthPage() {
                     <input
                       type="tel"
                       required
+                      minLength={6}
                       value={phoneNumber}
                       onChange={(e) => setPhoneNumber(e.target.value)}
                       placeholder="+1 415 555 0199"

@@ -46,6 +46,8 @@ async function getActiveRedisThreads() {
         message_count: msgCount,
         source: 'redis'
       });
+    } else {
+      await redis.srem(REDIS_KEYS.chatActiveThreads, id);
     }
   }
 

@@ -25,7 +25,24 @@ import { useAuthStore } from '../store/useAuthStore';
 import { EmptyState } from '../components/common/EmptyState';
 
 export function LandingPage() {
-  const { authenticated } = useAuthStore();
+  const { authenticated, user } = useAuthStore();
+  const role = user?.role || null;
+
+  const tipCta = !authenticated
+    ? { to: '/auth?mode=register', label: 'Create Profile' }
+    : role === 'admin'
+      ? { to: '/admin', label: 'Open Admin Console' }
+      : role === 'employer'
+        ? { to: '/hiring', label: 'Find an Expert' }
+        : { to: '/profile?tab=preferences', label: 'Set Preferences' };
+
+  const heroPrimaryCta = !authenticated
+    ? { to: '/auth?mode=register', label: 'Register as Candidate' }
+    : role === 'admin'
+      ? { to: '/admin', label: 'Open Admin Console' }
+      : role === 'employer'
+        ? { to: '/profile?tab=hiring', label: 'My Hiring Requests' }
+        : { to: '/dashboard', label: 'Open Jobs Dashboard' };
   const [content, setContent] = useState({
     configured: true,
     partners: [],
@@ -65,10 +82,10 @@ export function LandingPage() {
               </p>
             </div>
             <Link
-              to={authenticated ? '/profile?tab=preferences' : '/auth?mode=register'}
+              to={tipCta.to}
               className="inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-teal px-3 py-1.5 text-xs font-semibold text-white dark:text-[#121212] hover:opacity-90 transition"
             >
-              {authenticated ? 'Set Preferences' : 'Create Profile'}
+              {tipCta.label}
               <ArrowRight className="h-3.5 w-3.5" />
             </Link>
           </div>
@@ -97,10 +114,10 @@ export function LandingPage() {
 
             <div className="mt-8 flex flex-wrap items-center gap-3">
               <Link
-                to={authenticated ? '/dashboard' : '/auth?mode=register'}
+                to={heroPrimaryCta.to}
                 className="btn-primary px-6 py-3 text-sm"
               >
-                {authenticated ? 'Open Jobs Dashboard' : 'Register as Candidate'}
+                {heroPrimaryCta.label}
                 <ArrowRight className="h-4 w-4" />
               </Link>
               <Link to="/hiring" className="btn-secondary px-6 py-3 text-sm">
@@ -316,7 +333,7 @@ export function LandingPage() {
           backgroundPosition: 'center'
         }}
       >
-        <div className="absolute inset-0 bg-gradient-to-r from-[#11181C]/92 via-[#00798C]/80 to-[#11181C]/90" />
+        <div className="absolute inset-0 bg-gradient-to-r from-[#11181C]/[0.92] via-[#00798C]/80 to-[#11181C]/90" />
 
         <div className="relative z-10 mx-auto max-w-[1440px] px-4 sm:px-6">
           <div className="max-w-2xl">

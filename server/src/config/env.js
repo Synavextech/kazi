@@ -20,12 +20,22 @@ if (envPath) {
   dotenv.config();
 }
 
+const normalizedClientUrl = String(process.env.CLIENT_URL || 'http://localhost:3000').replace(/\/+$/, '');
+const nodeEnv = process.env.NODE_ENV || 'development';
+const cookieSecure =
+  process.env.COOKIE_SECURE === 'true'
+    ? true
+    : process.env.COOKIE_SECURE === 'false'
+      ? false
+      : (nodeEnv === 'production' && normalizedClientUrl.startsWith('https://'));
+
 export const env = {
   PORT: Number(process.env.PORT || 5000),
   WS_INTERNAL_PORT: Number(process.env.WS_INTERNAL_PORT || 5001),
   HOST: process.env.HOST || '0.0.0.0',
-  NODE_ENV: process.env.NODE_ENV || 'development',
-  CLIENT_URL: process.env.CLIENT_URL || 'http://localhost:3000',
+  NODE_ENV: nodeEnv,
+  CLIENT_URL: normalizedClientUrl,
+  COOKIE_SECURE: cookieSecure,
 
   REDIS_URL: process.env.REDIS_URL || 'redis://127.0.0.1:6379',
   COOKIE_SECRET: process.env.COOKIE_SECRET || 'hiremetoday_session_secret_replace_in_production_2026',

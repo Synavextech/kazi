@@ -27,7 +27,7 @@ export async function contentRoutes(fastify) {
     reply.setCookie('hiremetoday_cookie_consent', 'acknowledged', {
       httpOnly: false,
       sameSite: 'lax',
-      secure: env.NODE_ENV === 'production',
+      secure: env.COOKIE_SECURE,
       path: '/',
       maxAge: 60 * 60 * 24 * 365
     });

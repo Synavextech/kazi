@@ -52,7 +52,7 @@ export function AdminUsersKycTab({ users, onRefresh, onNotify, onInspectDoc }) {
                   <div className="flex flex-wrap items-center gap-2">
                     <h3 className="text-sm font-bold text-primary">{u.full_name}</h3>
                     <StatusBadge status={u.role} />
-                    <StatusBadge status={u.kyc_status || 'unverified'} label={`KYC: ${u.kyc_status || 'unverified'}`} />
+                    <StatusBadge status={u.kyc_status || 'unverified'} prefix="KYC" />
                   </div>
                   <div className="mt-1 text-xs text-muted">
                     {u.email} &bull; {u.phone_number || 'No phone'} &bull; {u.country || 'United States'}

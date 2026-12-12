@@ -1,6 +1,9 @@
 import { create } from 'zustand';
 import { api } from '../lib/api';
 import { wsClient } from '../lib/wsClient';
+import { useChatStore } from './useChatStore';
+import { useDashboardStore } from './useDashboardStore';
+import { useNotificationStore } from './useNotificationStore';
 
 export const useAuthStore = create((set) => ({
   user: null,
@@ -72,9 +75,14 @@ export const useAuthStore = create((set) => ({
       await api.post('/api/auth/logout');
     } finally {
       set({ user: null, authenticated: false, error: null });
+      useChatStore.getState().resetCompletedChat();
+      useDashboardStore.getState().reset();
+      useNotificationStore.getState().reset();
       wsClient.reconnect();
     }
   },
+
+  clearError: () => set({ error: null }),
 
   setUser: (user) => set({ user, authenticated: Boolean(user) }),
 

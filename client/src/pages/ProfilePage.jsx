@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import {
   Briefcase,
@@ -22,7 +22,10 @@ import {
   GLOBAL_ACADEMIC_LEVELS,
   PREFERRED_COUNTRY_ANY,
   applyCountryDialCode,
-  buildCountryComplianceRule
+  buildCountryComplianceRule,
+  isDialCodeOnly,
+  normalizeCountryName,
+  normalizePreferredCountry
 } from '../lib/countries';
 import { useAuthStore } from '../store/useAuthStore';
 import { useNotificationStore } from '../store/useNotificationStore';
@@ -136,7 +139,7 @@ export function ProfilePage() {
     setProfileForm({
       full_name: user.full_name || '',
       phone_number: user.phone_number || '',
-      country: user.country || 'United States',
+      country: normalizeCountryName(user.country, 'United States'),
       bio: user.bio || '',
       academic_level: user.academic_level || '',
       experience_years: user.experience_years || 0,
@@ -146,7 +149,7 @@ export function ProfilePage() {
       passport_validity: user.passport_validity || ''
     });
     setPrefForm({
-      target_region: user.target_region === 'Global / Any' ? PREFERRED_COUNTRY_ANY : (user.target_region || PREFERRED_COUNTRY_ANY),
+      target_region: normalizePreferredCountry(user.target_region),
       preferred_city: user.preferred_city || '',
       preferred_category_ids: user.preferred_category_ids || [],
       preferred_roles_text: (user.preferred_roles || []).join(', ')
@@ -175,9 +178,10 @@ export function ProfilePage() {
     setSaving(true);
     setNotice({ type: '', text: '' });
     try {
+      const cleanedPhone = profileForm.phone_number?.trim() || '';
       const res = await api.put('/api/profile', {
         full_name: profileForm.full_name,
-        phone_number: profileForm.phone_number || null,
+        phone_number: cleanedPhone && !isDialCodeOnly(cleanedPhone) ? cleanedPhone : null,
         country: profileForm.country || null,
         bio: profileForm.bio || null,
         academic_level: profileForm.academic_level || null,
@@ -331,7 +335,19 @@ export function ProfilePage() {
     }
   }
 
-  const activeRule = buildCountryComplianceRule(selectedCountryCode, travelRules);
+  const dedupedTravelRules = useMemo(() => {
+    const byCanonical = new Map();
+    for (const rule of travelRules) {
+      const raw = String(rule.country_code || '').toUpperCase();
+      const canonical = raw === 'UAE' ? 'ARE' : raw === 'UK' ? 'GBR' : raw;
+      if (!byCanonical.has(canonical) || raw === canonical) {
+        byCanonical.set(canonical, { ...rule, canonicalCode: canonical });
+      }
+    }
+    return Array.from(byCanonical.values());
+  }, [travelRules]);
+
+  const activeRule = buildCountryComplianceRule(selectedCountryCode, dedupedTravelRules);
 
   const tabs = isApplicant
     ? [
@@ -361,7 +377,7 @@ export function ProfilePage() {
           <div className="flex flex-wrap items-center gap-2">
             <h1 className="text-xl font-extrabold text-primary">{user?.full_name || 'Account Profile'}</h1>
             <StatusBadge status={user?.role} />
-            <StatusBadge status={user?.kyc_status || 'unverified'} label={`KYC: ${user?.kyc_status || 'unverified'}`} />
+            <StatusBadge status={user?.kyc_status || 'unverified'} prefix="KYC" />
           </div>
           <p className="mt-1 text-xs text-muted">
             {user?.email} &bull; {user?.country || 'United States'} {user?.phone_number ? `• ${user.phone_number}` : ''}
@@ -459,6 +475,9 @@ export function ProfilePage() {
                     className="input-field"
                   >
                     <option value="">Select education level</option>
+                    {profileForm.academic_level && !GLOBAL_ACADEMIC_LEVELS.includes(profileForm.academic_level) && (
+                      <option value={profileForm.academic_level}>{profileForm.academic_level}</option>
+                    )}
                     {GLOBAL_ACADEMIC_LEVELS.map((lvl) => (
                       <option key={lvl} value={lvl}>{lvl}</option>
                     ))}
@@ -971,17 +990,20 @@ export function ProfilePage() {
                 </select>
               </div>
 
-              {travelRules.length > 0 && (
+              {dedupedTravelRules.length > 0 && (
                 <div className="flex flex-wrap gap-1.5">
-                  {travelRules.map((rule) => {
-                    const canonicalCode = rule.country_code === 'UAE' ? 'ARE' : rule.country_code;
+                  {dedupedTravelRules.map((rule) => {
+                    const canonicalCode = rule.canonicalCode;
                     return (
                       <button
-                        key={rule.country_code}
+                        key={canonicalCode}
                         type="button"
                         onClick={() => {
                           setSelectedCountryCode(canonicalCode);
-                          setTravelForm((prev) => ({ ...prev, destination_country: rule.country_name }));
+                          setTravelForm((prev) => ({
+                            ...prev,
+                            destination_country: normalizeCountryName(rule.country_name, prev.destination_country)
+                          }));
                         }}
                         className={`rounded-lg px-2.5 py-1 text-[11px] font-semibold transition ${
                           activeRule.country_code === canonicalCode

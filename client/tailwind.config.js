@@ -12,11 +12,11 @@ export default {
         muted: 'rgb(var(--text-muted-rgb) / <alpha-value>)',
         teal: {
           DEFAULT: 'rgb(var(--accent-secondary-rgb) / <alpha-value>)',
-          soft: 'var(--accent-secondary-soft)'
+          soft: 'rgb(var(--accent-secondary-soft-rgb) / <alpha-value>)'
         },
         coral: {
           DEFAULT: 'rgb(var(--accent-tertiary-rgb) / <alpha-value>)',
-          soft: 'var(--accent-tertiary-soft)'
+          soft: 'rgb(var(--accent-tertiary-soft-rgb) / <alpha-value>)'
         }
       },
       fontFamily: {

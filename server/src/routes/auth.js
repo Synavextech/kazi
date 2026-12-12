@@ -142,52 +142,70 @@ export async function authRoutes(fastify) {
     }
 
     const userId = createdData.user.id;
-
-    // Upload any optional qualification documents provided during registration
     const qualificationDocuments = [];
-    for (const file of uploadedFiles) {
-      const uploaded = await uploadDocumentToStorage({
-        bucket: 'qualification-documents',
-        ownerFolder: userId,
-        filename: file.filename,
-        buffer: file.buffer,
-        contentType: file.mimetype
-      });
-      qualificationDocuments.push({
-        doc_name: file.filename,
-        bucket: uploaded.bucket,
-        storage_path: uploaded.storage_path,
-        content_type: uploaded.content_type,
-        uploaded_at: uploaded.uploaded_at
-      });
-    }
+    let profile = null;
 
-    // Upsert full settled profile record
-    const { data: profile, error: profileErr } = await supabaseAdmin
-      .from('profiles')
-      .upsert(
-        {
-          id: userId,
-          email: normalizedEmail,
-          full_name: input.full_name,
-          phone_number: input.phone_number,
-          country: input.country,
-          academic_level: validAcademicLevel,
-          target_region: validRegion,
-          preferred_city: input.preferred_city || null,
-          qualification_documents: qualificationDocuments,
-          role: assignedRole,
-          updated_at: new Date().toISOString()
-        },
-        { onConflict: 'id' }
-      )
-      .select('*')
-      .single();
+    try {
+      // Upload any optional qualification documents provided during registration
+      for (const file of uploadedFiles) {
+        const uploaded = await uploadDocumentToStorage({
+          bucket: 'qualification-documents',
+          ownerFolder: userId,
+          filename: file.filename,
+          buffer: file.buffer,
+          contentType: file.mimetype
+        });
+        qualificationDocuments.push({
+          doc_name: file.filename,
+          bucket: uploaded.bucket,
+          storage_path: uploaded.storage_path,
+          content_type: uploaded.content_type,
+          uploaded_at: uploaded.uploaded_at
+        });
+      }
 
-    if (profileErr) {
-      // Clean up orphan auth user if profile setup fails so user can retry cleanly
+      // Upsert full settled profile record
+      const { data: upsertedProfile, error: profileErr } = await supabaseAdmin
+        .from('profiles')
+        .upsert(
+          {
+            id: userId,
+            email: normalizedEmail,
+            full_name: input.full_name,
+            phone_number: input.phone_number,
+            country: input.country,
+            academic_level: validAcademicLevel,
+            target_region: validRegion,
+            preferred_city: input.preferred_city || null,
+            qualification_documents: qualificationDocuments,
+            role: assignedRole,
+            updated_at: new Date().toISOString()
+          },
+          { onConflict: 'id' }
+        )
+        .select('*')
+        .single();
+
+      if (profileErr || !upsertedProfile) {
+        const err = new Error(profileErr?.message || 'Unable to complete profile setup.');
+        err.statusCode = 500;
+        throw err;
+      }
+
+      profile = upsertedProfile;
+    } catch (setupErr) {
+      // Roll back orphan auth user and any uploaded qualification files so user can retry cleanly
+      if (qualificationDocuments.length > 0) {
+        const paths = qualificationDocuments.map((d) => d.storage_path).filter(Boolean);
+        if (paths.length > 0) {
+          await supabaseAdmin.storage.from('qualification-documents').remove(paths).catch(() => {});
+        }
+      }
       await supabaseAdmin.auth.admin.deleteUser(userId).catch(() => {});
-      return reply.code(500).send({ error: `Account profile setup failed: ${profileErr.message}` });
+      const status = setupErr.statusCode && setupErr.statusCode < 500 ? setupErr.statusCode : 500;
+      return reply.code(status).send({
+        error: status < 500 ? setupErr.message : `Account profile setup failed: ${setupErr.message}`
+      });
     }
 
     // Obtain Supabase session tokens and establish Redis cookie session

@@ -1,4 +1,4 @@
-const CACHE_NAME = 'hiremetoday-shell-v2';
+const CACHE_NAME = 'hiremetoday-shell-v3';
 const SHELL_ASSETS = [
   '/',
   '/manifest.webmanifest',
@@ -26,8 +26,8 @@ self.addEventListener('fetch', (event) => {
   if (request.method !== 'GET') return;
 
   const url = new URL(request.url);
-  // Never cache dynamic API calls or WebSocket upgrades
-  if (url.pathname.startsWith('/api') || url.pathname.startsWith('/ws')) {
+  // Never cache dynamic API calls, WebSocket upgrades, or the service worker script itself
+  if (url.pathname.startsWith('/api') || url.pathname.startsWith('/ws') || url.pathname === '/sw.js') {
     return;
   }
 

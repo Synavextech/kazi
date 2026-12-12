@@ -1,17 +1,40 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Download, Smartphone, X } from 'lucide-react';
 import { usePwaInstall } from '../../lib/usePwaInstall';
+
+const CONSENT_KEY = 'hiremetoday_cookie_consent';
+
+function isCookieAcknowledged() {
+  try {
+    if (localStorage.getItem(CONSENT_KEY) === 'acknowledged') return true;
+    return document.cookie.split(';').some((part) => part.trim().startsWith(`${CONSENT_KEY}=acknowledged`));
+  } catch {
+    return false;
+  }
+}
 
 export function PwaInstallBanner() {
   const { canInstall, isInstalled, isIos, promptInstall } = usePwaInstall();
   const [dismissed, setDismissed] = useState(false);
+  const [cookieReady, setCookieReady] = useState(() => isCookieAcknowledged());
 
-  if (isInstalled || dismissed || (!canInstall && !isIos)) {
+  useEffect(() => {
+    const onAck = () => setCookieReady(true);
+    const onReopen = () => setCookieReady(false);
+    window.addEventListener('hiremetoday:cookie-acknowledged', onAck);
+    window.addEventListener('hiremetoday:open-cookie-banner', onReopen);
+    return () => {
+      window.removeEventListener('hiremetoday:cookie-acknowledged', onAck);
+      window.removeEventListener('hiremetoday:open-cookie-banner', onReopen);
+    };
+  }, []);
+
+  if (isInstalled || dismissed || !cookieReady || (!canInstall && !isIos)) {
     return null;
   }
 
   return (
-    <div className="fixed bottom-4 left-4 z-40 max-w-sm rounded-xl border border-subtle bg-main p-3.5 shadow-xl">
+    <div className="fixed bottom-4 left-4 right-20 sm:right-auto z-40 sm:max-w-sm rounded-xl border border-subtle bg-main p-3.5 shadow-xl">
       <div className="flex items-start gap-3">
         <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-teal-soft text-teal">
           <Smartphone className="h-4 w-4" />

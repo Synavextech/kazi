@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { CheckCircle2, MessageSquare, Send } from 'lucide-react';
 import { api } from '../../lib/api';
 import { wsClient } from '../../lib/wsClient';
@@ -12,20 +12,32 @@ export function AdminLiveChatTab({ onNotify }) {
   const [messages, setMessages] = useState([]);
   const [replyText, setReplyText] = useState('');
   const [completing, setCompleting] = useState(false);
+  const [typingState, setTypingState] = useState(null);
   const bottomRef = useRef(null);
+  const selectedThreadRef = useRef(null);
+  const onNotifyRef = useRef(onNotify);
 
-  async function loadThreads() {
+  useEffect(() => {
+    onNotifyRef.current = onNotify;
+  }, [onNotify]);
+
+  useEffect(() => {
+    selectedThreadRef.current = selectedThread;
+  }, [selectedThread]);
+
+  const loadThreads = useCallback(async () => {
     try {
       const res = await api.get('/api/chat/admin/threads');
       setActiveThreads(res.active || []);
       setCompletedThreads(res.completed || []);
     } catch (err) {
-      onNotify('error', err.message);
+      onNotifyRef.current?.('error', err.message);
     }
-  }
+  }, []);
 
   async function selectThread(thread) {
     setSelectedThread(thread);
+    setTypingState(null);
     try {
       const res = await api.get(`/api/chat/threads/${thread.id}/messages`);
       setMessages(res.messages || []);
@@ -33,7 +45,7 @@ export function AdminLiveChatTab({ onNotify }) {
         wsClient.send('chat:join', { threadId: thread.id });
       }
     } catch (err) {
-      onNotify('error', err.message);
+      onNotifyRef.current?.('error', err.message);
     }
   }
 
@@ -42,22 +54,44 @@ export function AdminLiveChatTab({ onNotify }) {
 
     const unsubUpdated = wsClient.on('chat:thread_updated', (payload) => {
       loadThreads();
-      if (payload?.message && selectedThread?.id === payload.message.thread_id) {
+      const activeId = selectedThreadRef.current?.id;
+      if (payload?.message && activeId && activeId === payload.message.thread_id) {
         setMessages((prev) =>
           prev.some((m) => m.id === payload.message.id) ? prev : [...prev, payload.message]
         );
       }
     });
 
-    const unsubCompleted = wsClient.on('chat:completed', () => {
+    const unsubCompleted = wsClient.on('chat:completed', (payload) => {
       loadThreads();
+      const activeId = selectedThreadRef.current?.id;
+      if (payload?.threadId && activeId === payload.threadId) {
+        setTypingState(null);
+        setSelectedThread((prev) => (prev ? { ...prev, status: 'completed', source: 'supabase' } : prev));
+      }
+    });
+
+    const unsubTyping = wsClient.on('chat:typing', (payload) => {
+      const activeId = selectedThreadRef.current?.id;
+      if (payload?.threadId && activeId === payload.threadId && payload.senderRole !== 'admin') {
+        setTypingState(payload.isTyping ? payload : null);
+      }
+    });
+
+    const unsubStatus = wsClient.on('ws:status', ({ connected }) => {
+      const current = selectedThreadRef.current;
+      if (connected && current?.id && current.source === 'redis' && current.status !== 'completed') {
+        wsClient.send('chat:join', { threadId: current.id });
+      }
     });
 
     return () => {
       unsubUpdated();
       unsubCompleted();
+      unsubTyping();
+      unsubStatus();
     };
-  }, [selectedThread?.id]);
+  }, [loadThreads]);
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
@@ -74,7 +108,6 @@ export function AdminLiveChatTab({ onNotify }) {
       if (res.message) {
         setMessages((prev) => (prev.some((m) => m.id === res.message.id) ? prev : [...prev, res.message]));
       }
-      loadThreads();
     } catch (err) {
       onNotify('error', err.message);
     }
@@ -231,6 +264,11 @@ export function AdminLiveChatTab({ onNotify }) {
                   </div>
                 );
               })}
+              {typingState?.isTyping && typingState.threadId === selectedThread.id && (
+                <div className="text-[11px] italic text-muted">
+                  {typingState.senderName || selectedThread.visitor_name} is typing...
+                </div>
+              )}
               <div ref={bottomRef} />
             </div>
 

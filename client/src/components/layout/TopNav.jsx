@@ -244,7 +244,7 @@ export function TopNav() {
                 {notifOpen && (
                   <div
                     role="menu"
-                    className="absolute right-0 mt-2 w-80 sm:w-96 rounded-xl border border-subtle bg-main p-2 shadow-xl"
+                    className="fixed inset-x-3 top-16 sm:absolute sm:inset-x-auto sm:right-0 sm:top-auto sm:mt-2 sm:w-96 rounded-xl border border-subtle bg-main p-2 shadow-xl"
                   >
                     <div className="flex items-center justify-between border-b border-subtle px-3 py-2">
                       <div className="text-xs font-bold text-primary">
@@ -327,14 +327,14 @@ export function TopNav() {
                 {profileMenuOpen && (
                   <div
                     role="menu"
-                    className="absolute right-0 mt-2 w-72 rounded-xl border border-subtle bg-main p-2 shadow-xl"
+                    className="absolute right-0 mt-2 w-72 max-w-[calc(100vw-1.5rem)] rounded-xl border border-subtle bg-main p-2 shadow-xl"
                   >
                     <div className="border-b border-subtle px-3 py-2.5">
                       <div className="truncate text-xs font-semibold text-primary">{user.full_name}</div>
                       <div className="truncate text-[11px] text-muted">{user.email}</div>
                       <div className="mt-2 flex items-center gap-1.5">
                         <StatusBadge status={user.role} />
-                        <StatusBadge status={user.kyc_status || 'unverified'} label={`KYC: ${user.kyc_status || 'unverified'}`} />
+                        <StatusBadge status={user.kyc_status || 'unverified'} prefix="KYC" />
                       </div>
                     </div>
 

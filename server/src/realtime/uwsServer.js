@@ -22,6 +22,28 @@ function safeJsonParse(str) {
   }
 }
 
+function safeSend(ws, data) {
+  try {
+    const ud = ws.getUserData();
+    if (!ud || ud.closed) return false;
+    ws.send(typeof data === 'string' ? data : JSON.stringify(data));
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function safeSubscribe(ws, topic) {
+  try {
+    const ud = ws.getUserData();
+    if (!ud || ud.closed) return false;
+    ws.subscribe(topic);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 export function isUwsReady() {
   return uwsReady;
 }
@@ -43,7 +65,7 @@ export async function publishRealtimeEvent(topic, event, payload) {
 
 async function handleChatMessage(ws, userData, data) {
   if (!isRedisReady()) {
-    ws.send(JSON.stringify({ event: 'error', payload: { message: 'Live support chat is temporarily unavailable.' } }));
+    safeSend(ws, { event: 'error', payload: { message: 'Live support chat is temporarily unavailable.' } });
     return;
   }
 
@@ -73,11 +95,11 @@ async function handleChatMessage(ws, userData, data) {
       unread_user: '0'
     });
     await redis.sadd(REDIS_KEYS.chatActiveThreads, threadId);
-    ws.subscribe(`chat:${threadId}`);
+    safeSubscribe(ws, `chat:${threadId}`);
   } else {
     const exists = await redis.exists(REDIS_KEYS.chatThread(threadId));
     if (!exists) {
-      ws.send(JSON.stringify({ event: 'chat:error', payload: { threadId, message: 'Chat thread not found or already completed.' } }));
+      safeSend(ws, { event: 'chat:error', payload: { threadId, message: 'Chat thread not found or already completed.' } });
       return;
     }
 
@@ -87,7 +109,7 @@ async function handleChatMessage(ws, userData, data) {
     const isVisitorThread = !threadMeta.user_id;
 
     if (!isAdmin && !isOwner && !isVisitorThread) {
-      ws.send(JSON.stringify({ event: 'chat:error', payload: { threadId, message: 'Unauthorized chat thread access.' } }));
+      safeSend(ws, { event: 'chat:error', payload: { threadId, message: 'Unauthorized chat thread access.' } });
       return;
     }
 
@@ -106,7 +128,7 @@ async function handleChatMessage(ws, userData, data) {
     }
 
     await redis.hset(REDIS_KEYS.chatThread(threadId), updates);
-    ws.subscribe(`chat:${threadId}`);
+    safeSubscribe(ws, `chat:${threadId}`);
   }
 
   const isAdmin = userData.role === 'admin';
@@ -136,7 +158,7 @@ async function handleChatJoin(ws, userData, data) {
 
   const threadMeta = await redis.hgetall(REDIS_KEYS.chatThread(threadId));
   if (!threadMeta || !threadMeta.id) {
-    ws.send(JSON.stringify({ event: 'chat:joined', payload: { threadId, thread: null, messages: [] } }));
+    safeSend(ws, { event: 'chat:joined', payload: { threadId, thread: null, messages: [] } });
     return;
   }
 
@@ -148,7 +170,7 @@ async function handleChatJoin(ws, userData, data) {
     return;
   }
 
-  ws.subscribe(`chat:${threadId}`);
+  safeSubscribe(ws, `chat:${threadId}`);
 
   if (isAdmin) {
     await redis.hset(REDIS_KEYS.chatThread(threadId), 'unread_admin', '0');
@@ -159,10 +181,10 @@ async function handleChatJoin(ws, userData, data) {
   const rawMessages = await redis.lrange(REDIS_KEYS.chatMessages(threadId), 0, -1);
   const messages = rawMessages.map((item) => safeJsonParse(item)).filter(Boolean);
 
-  ws.send(JSON.stringify({
+  safeSend(ws, {
     event: 'chat:joined',
     payload: { threadId, thread: threadMeta, messages }
-  }));
+  });
 }
 
 export async function startUwsServer() {
@@ -205,7 +227,8 @@ export async function startUwsServer() {
               role: session?.role || 'guest',
               full_name: session?.full_name || null,
               email: session?.email || null,
-              connectedAt: new Date().toISOString()
+              connectedAt: new Date().toISOString(),
+              closed: false
             },
             secWebSocketKey,
             secWebSocketProtocol,
@@ -217,14 +240,14 @@ export async function startUwsServer() {
 
       open: async (ws) => {
         const userData = ws.getUserData();
-        ws.subscribe('jobs:updates');
-        ws.subscribe('hiring:recent');
+        safeSubscribe(ws, 'jobs:updates');
+        safeSubscribe(ws, 'hiring:recent');
 
         if (userData.userId) {
-          ws.subscribe(`user:${userData.userId}`);
+          safeSubscribe(ws, `user:${userData.userId}`);
         }
         if (userData.role === 'admin') {
-          ws.subscribe('admin:events');
+          safeSubscribe(ws, 'admin:events');
         }
 
         if (isRedisReady()) {
@@ -239,7 +262,7 @@ export async function startUwsServer() {
           );
         }
 
-        ws.send(JSON.stringify({
+        safeSend(ws, {
           event: 'connection:ready',
           payload: {
             clientId: userData.clientId,
@@ -247,7 +270,7 @@ export async function startUwsServer() {
             role: userData.role,
             redisReady: isRedisReady()
           }
-        }));
+        });
       },
 
       message: async (ws, message) => {
@@ -260,7 +283,7 @@ export async function startUwsServer() {
 
         switch (parsed.event) {
           case 'ping': {
-            ws.send(JSON.stringify({ event: 'pong', payload: { ts: Date.now() } }));
+            safeSend(ws, { event: 'pong', payload: { ts: Date.now() } });
             break;
           }
 
@@ -280,7 +303,7 @@ export async function startUwsServer() {
               updatedAt: new Date().toISOString()
             };
             await redis.set(key, JSON.stringify(screenSnapshot), 'EX', 60 * 60 * 24);
-            ws.send(JSON.stringify({ event: 'screen:synced', payload: { updatedAt: screenSnapshot.updatedAt } }));
+            safeSend(ws, { event: 'screen:synced', payload: { updatedAt: screenSnapshot.updatedAt } });
             break;
           }
 
@@ -288,21 +311,21 @@ export async function startUwsServer() {
             if (!isRedisReady()) break;
             const key = REDIS_KEYS.screen(userData.userId || userData.clientId);
             const saved = await redis.get(key);
-            ws.send(JSON.stringify({
+            safeSend(ws, {
               event: 'screen:restored',
               payload: saved ? safeJsonParse(saved) : null
-            }));
+            });
             break;
           }
 
           case 'application:draft_save': {
-            if (!userData.userId || !payload.job_id || !isRedisReady()) break;
+            if (!userData.userId || userData.role !== 'applicant' || !payload.job_id || !isRedisReady()) break;
             const savedDraft = await saveApplicationDraft(userData.userId, String(payload.job_id), payload);
             if (savedDraft) {
-              ws.send(JSON.stringify({
+              safeSend(ws, {
                 event: 'application:draft_saved',
                 payload: { job_id: savedDraft.job_id, updated_at: savedDraft.updated_at }
-              }));
+              });
             }
             break;
           }
@@ -343,16 +366,23 @@ export async function startUwsServer() {
 
       close: async (ws) => {
         const userData = ws.getUserData();
+        if (userData) {
+          userData.closed = true;
+        }
         if (isRedisReady() && userData?.clientId) {
           await redis.hdel(REDIS_KEYS.presence, userData.clientId);
         }
       }
     });
 
-    // Subscribe Redis pub/sub channel to fan out events to native uWS topics
-    redisSub.subscribe(REDIS_KEYS.broadcastChannel).catch((err) => {
-      console.warn('[uWS] Deferred Redis pub/sub subscription:', err.message);
-    });
+    // Subscribe (and auto-resubscribe after reconnects) to fan out Redis pub/sub to native uWS topics
+    const subscribeBroadcast = () => {
+      redisSub.subscribe(REDIS_KEYS.broadcastChannel).catch((err) => {
+        console.warn('[uWS] Deferred Redis pub/sub subscription:', err.message);
+      });
+    };
+    subscribeBroadcast();
+    redisSub.on('ready', subscribeBroadcast);
 
     redisSub.on('message', (channel, message) => {
       if (channel !== REDIS_KEYS.broadcastChannel || !uwsApp) return;

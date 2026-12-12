@@ -1,10 +1,13 @@
 import { Link } from 'react-router-dom';
 import { Download, Globe2, Mail, ShieldCheck } from 'lucide-react';
+import { useAuthStore } from '../../store/useAuthStore';
 import { usePwaInstall } from '../../lib/usePwaInstall';
 import { openCookieDeclarationBanner } from '../common/CookieConsentBanner';
 
 export function Footer() {
+  const { authenticated, user } = useAuthStore();
   const { canInstall, promptInstall } = usePwaInstall();
+  const role = user?.role || null;
 
   return (
     <footer className="border-t border-subtle bg-surface">
@@ -36,7 +39,12 @@ export function Footer() {
             <h4 className="text-xs font-semibold uppercase tracking-wider text-primary">Platform</h4>
             <ul className="mt-3 space-y-2 text-xs text-muted">
               <li><Link to="/" className="hover:text-teal transition">Home &amp; Overview</Link></li>
-              <li><Link to="/dashboard" className="hover:text-teal transition">Jobs Dashboard</Link></li>
+              {(!authenticated || role === 'applicant') && (
+                <li><Link to="/dashboard" className="hover:text-teal transition">Jobs Dashboard</Link></li>
+              )}
+              {authenticated && role === 'admin' && (
+                <li><Link to="/admin" className="hover:text-teal transition">Admin Console</Link></li>
+              )}
               <li><Link to="/hiring" className="hover:text-teal transition">Find an Expert</Link></li>
               <li><Link to="/travel-services?service=verify_passport" className="hover:text-teal transition">Verify Passport</Link></li>
               <li><Link to="/travel-services?service=acquire_visa" className="hover:text-teal transition">Acquire Visa</Link></li>
@@ -49,8 +57,22 @@ export function Footer() {
           <div>
             <h4 className="text-xs font-semibold uppercase tracking-wider text-primary">Access &amp; App</h4>
             <ul className="mt-3 space-y-2 text-xs text-muted">
-              <li><Link to="/auth?mode=register" className="hover:text-teal transition">Create Candidate Profile</Link></li>
-              <li><Link to="/auth?mode=login" className="hover:text-teal transition">Member Sign In</Link></li>
+              {authenticated ? (
+                <>
+                  <li><Link to="/profile" className="hover:text-teal transition">My Account Profile</Link></li>
+                  {role === 'employer' && (
+                    <li><Link to="/profile?tab=hiring" className="hover:text-teal transition">My Hiring Requests</Link></li>
+                  )}
+                  {role === 'applicant' && (
+                    <li><Link to="/profile?tab=applications" className="hover:text-teal transition">My Applications</Link></li>
+                  )}
+                </>
+              ) : (
+                <>
+                  <li><Link to="/auth?mode=register" className="hover:text-teal transition">Create Candidate Profile</Link></li>
+                  <li><Link to="/auth?mode=login" className="hover:text-teal transition">Member Sign In</Link></li>
+                </>
+              )}
               <li className="inline-flex items-center gap-1.5">
                 <Globe2 className="h-3.5 w-3.5 text-teal" />
                 Live Verified Job Listings

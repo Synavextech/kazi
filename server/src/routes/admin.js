@@ -813,6 +813,19 @@ export async function adminRoutes(fastify) {
     const name = String(fields.name || '').trim();
     if (!name) return reply.code(400).send({ error: 'Partner name is required.' });
 
+    let websiteUrl = fields.website_url ? String(fields.website_url).trim() : null;
+    if (websiteUrl) {
+      try {
+        const parsedUrl = new URL(websiteUrl);
+        if (!['http:', 'https:'].includes(parsedUrl.protocol)) {
+          return reply.code(400).send({ error: 'Partner website URL must begin with http:// or https://.' });
+        }
+        websiteUrl = parsedUrl.toString();
+      } catch {
+        return reply.code(400).send({ error: 'Please provide a valid partner website URL.' });
+      }
+    }
+
     let logoUrl = fields.logo_url ? String(fields.logo_url).trim() : null;
     if (logoFile) {
       const uploaded = await uploadDocumentToStorage({
@@ -831,7 +844,7 @@ export async function adminRoutes(fastify) {
       .insert({
         name,
         sector: fields.sector ? String(fields.sector).trim() : null,
-        website_url: fields.website_url ? String(fields.website_url).trim() : null,
+        website_url: websiteUrl,
         logo_url: logoUrl,
         display_order: Number(fields.display_order || 0),
         is_active: true

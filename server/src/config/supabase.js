@@ -6,7 +6,8 @@ let adminClient = null;
 
 export function getSupabaseAdmin() {
   if (!isSupabaseConfigured()) {
-    const err = new Error('Supabase is not configured yet. Please set SUPABASE_URL, SUPABASE_ANON_KEY, and SUPABASE_SERVICE_ROLE_KEY in .env.');
+    console.error('[HireMeToday] Missing Supabase environment variables (SUPABASE_URL, SUPABASE_ANON_KEY, SUPABASE_SERVICE_ROLE_KEY).');
+    const err = new Error('Database service is temporarily unavailable. Please try again shortly.');
     err.statusCode = 503;
     throw err;
   }
@@ -24,7 +25,8 @@ export function getSupabaseAdmin() {
 
 export function createSupabaseAnonClient() {
   if (!isSupabaseConfigured()) {
-    const err = new Error('Supabase is not configured yet. Please set SUPABASE_URL, SUPABASE_ANON_KEY, and SUPABASE_SERVICE_ROLE_KEY in .env.');
+    console.error('[HireMeToday] Missing Supabase environment variables (SUPABASE_URL, SUPABASE_ANON_KEY, SUPABASE_SERVICE_ROLE_KEY).');
+    const err = new Error('Authentication service is temporarily unavailable. Please try again shortly.');
     err.statusCode = 503;
     throw err;
   }
@@ -55,8 +57,15 @@ export async function uploadDocumentToStorage({ bucket, ownerFolder, filename, b
     });
 
   if (error) {
-    const err = new Error(`Document upload failed: ${error.message}`);
-    err.statusCode = 500;
+    const msg = String(error.message || '');
+    const isClientInputErr =
+      /mime|type|size|too large|invalid/i.test(msg) || Number(error.statusCode) === 400 || Number(error.statusCode) === 413;
+    const err = new Error(
+      isClientInputErr
+        ? `Document upload rejected: ${msg}`
+        : 'Unable to upload document right now. Please try again.'
+    );
+    err.statusCode = isClientInputErr ? 400 : 500;
     throw err;
   }
 

@@ -1,6 +1,5 @@
 import { create } from 'zustand';
 import { api } from '../lib/api';
-import { wsClient } from '../lib/wsClient';
 
 export const useNotificationStore = create((set, get) => ({
   notifications: [],
@@ -89,8 +88,6 @@ export const useNotificationStore = create((set, get) => ({
       attached_profile_doc_paths: formState.attached_profile_doc_paths || []
     };
 
-    // Real-time background save over uWebSockets.js + REST persistence
-    wsClient.send('application:draft_save', payload);
     try {
       const res = await api.put(`/api/applications/drafts/${job.id}`, payload);
       if (res.draft) {
