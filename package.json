@@ -1,0 +1,21 @@
+{
+  "name": "hiremetoday",
+  "version": "1.0.0",
+  "private": true,
+  "description": "HireMeToday production job application, hiring, and global workforce placement monorepo",
+  "workspaces": [
+    "client",
+    "server"
+  ],
+  "scripts": {
+    "dev": "concurrently -k -n SERVER,CLIENT -c cyan,green \"npm --workspace=server run dev\" \"npm --workspace=client run dev\"",
+    "build": "npm --workspace=client run build && npm --workspace=server run build",
+    "start": "NODE_ENV=production node dist/server/index.js",
+    "seed:admin": "node create_admin.js",
+    "vps:install-redis": "sudo apt-get update && sudo apt-get install -y redis-server && sudo systemctl enable --now redis-server"
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.2",
+    "esbuild": "^0.25.0"
+  }
+}

@@ -1,0 +1,67 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --bg-main-rgb: 255 255 255;       /* #FFFFFF */
+  --bg-surface-rgb: 244 247 248;    /* #F4F7F8 */
+  --border-subtle-rgb: 220 228 230; /* #DCE4E6 */
+  --text-primary-rgb: 17 24 28;     /* #11181C */
+  --text-muted-rgb: 82 96 102;      /* #526066 */
+  --accent-secondary-rgb: 0 121 140;/* #00798C */
+  --accent-secondary-soft: rgba(0, 121, 140, 0.12);
+  --accent-tertiary-rgb: 224 90 71; /* #E05A47 */
+  --accent-tertiary-soft: rgba(224, 90, 71, 0.12);
+}
+
+.dark {
+  --bg-main-rgb: 18 18 18;          /* #121212 */
+  --bg-surface-rgb: 27 33 35;       /* #1B2123 */
+  --border-subtle-rgb: 44 53 56;    /* #2C3538 */
+  --text-primary-rgb: 241 245 247;  /* #F1F5F7 */
+  --text-muted-rgb: 155 168 174;    /* #9BA8AE */
+  --accent-secondary-rgb: 38 198 218;/* #26C6DA */
+  --accent-secondary-soft: rgba(38, 198, 218, 0.14);
+  --accent-tertiary-rgb: 255 138 117;/* #FF8A75 */
+  --accent-tertiary-soft: rgba(255, 138, 117, 0.14);
+}
+
+@layer base {
+  html, body {
+    background-color: rgb(var(--bg-main-rgb));
+    color: rgb(var(--text-primary-rgb));
+    min-height: 100%;
+  }
+
+  input, select, textarea {
+    background-color: rgb(var(--bg-main-rgb));
+    color: rgb(var(--text-primary-rgb));
+    border-color: rgb(var(--border-subtle-rgb));
+  }
+}
+
+@layer components {
+  .card {
+    @apply bg-surface border border-subtle rounded-xl;
+  }
+
+  .card-main {
+    @apply bg-main border border-subtle rounded-xl;
+  }
+
+  .input-field {
+    @apply w-full rounded-lg border border-subtle bg-main px-3.5 py-2.5 text-sm text-primary placeholder:text-muted focus:outline-none focus:ring-2 focus:ring-teal/40 focus:border-teal transition-colors;
+  }
+
+  .btn-primary {
+    @apply inline-flex items-center justify-center gap-2 rounded-lg bg-coral px-4 py-2.5 text-sm font-semibold text-white hover:opacity-90 active:scale-[0.99] transition disabled:opacity-50 disabled:cursor-not-allowed;
+  }
+
+  .btn-secondary {
+    @apply inline-flex items-center justify-center gap-2 rounded-lg bg-teal px-4 py-2.5 text-sm font-semibold text-white dark:text-[#121212] hover:opacity-90 active:scale-[0.99] transition disabled:opacity-50 disabled:cursor-not-allowed;
+  }
+
+  .btn-outline {
+    @apply inline-flex items-center justify-center gap-2 rounded-lg border border-subtle bg-main px-4 py-2.5 text-sm font-medium text-primary hover:bg-surface transition disabled:opacity-50 disabled:cursor-not-allowed;
+  }
+}

@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#00798C" />
+    <meta
+      name="description"
+      content="HireMeToday — Global workforce placement, job application management, expert hiring, and passport & visa support platform."
+    />
+    <link rel="icon" type="image/svg+xml" href="/assets/icon.svg" />
+    <link rel="apple-touch-icon" href="/assets/icon-512.jpg" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <title>HireMeToday — Workforce Placement & Hiring Platform</title>
+    <script>
+      (function () {
+        try {
+          var saved = localStorage.getItem('hiremetoday_theme');
+          if (saved === 'dark') {
+            document.documentElement.classList.add('dark');
+          }
+        } catch (e) {}
+      })();
+    </script>
+  </head>
+  <body class="bg-main text-primary antialiased selection:bg-teal/20">
+    <div id="root"></div>
+    <script type="module" src="/src/main.jsx"></script>
+  </body>
+</html>
